@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0d12">
+<title>FCO自隊リスク診断｜心理的安全性・現場受傷リスク診断</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Oswald:wght@400;500;600;700&family=Share+Tech+Mono&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0d12;
+    --panel:#161c26;
+    --panel-2:#1e2635;
+    --steel:#2a3444;
+    --line: rgba(233,237,244,0.10);
+    --line-strong: rgba(233,237,244,0.22);
+    --ink:#f3f1ea;
+    --ink-dim:#c3c9d4;
+    --ink-faint:#7c8494;
+    --red:#ef4433;
+    --red-glow: rgba(239,68,51,0.45);
+    --amber:#f39a3a;
+    --gold:#e2bd46;
+    --green:#57c088;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0;padding:0;}
+  html{background-color:var(--bg); color-scheme:dark;}
+  body{
+    background-color:var(--bg);
+    color:var(--ink);
+    font-family:"Noto Sans JP", sans-serif;
+    min-height:100vh;
+    line-height:1.7;
+    overflow-x:hidden;
+  }
+  .display{font-family:"Big Shoulders Display","Oswald",sans-serif; font-weight:800; letter-spacing:0.01em;}
+  .mono{font-family:"Share Tech Mono", monospace; letter-spacing:0.03em;}
+
+  #app{
+    max-width:560px;
+    margin:0 auto;
+    min-height:100vh;
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    border-left:1px solid var(--line);
+    border-right:1px solid var(--line);
+    background-color:#0d1118;
+    background-image:
+      radial-gradient(900px 500px at 15% -10%, rgba(239,68,51,0.16), transparent 55%),
+      radial-gradient(700px 500px at 100% 10%, rgba(30,50,80,0.4), transparent 60%);
+    box-shadow: inset 0 0 120px rgba(0,0,0,0.55);
+  }
+  #app::after{
+    content:"";
+    position:absolute; inset:0;
+    pointer-events:none;
+    opacity:0.5;
+    mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .hazard-strip{
+    height:6px;
+    width:100%;
+    background: repeating-linear-gradient(120deg,
+      #f0563f 0 3px, #c22e1f 3px 6px,
+      #171a1f 6px 9px, #171a1f 9px 12px);
+    flex-shrink:0;
+    box-shadow: 0 2px 22px rgba(239,68,51,0.35), inset 0 -1px 0 rgba(0,0,0,0.4);
+    position:relative;
+    z-index:2;
+  }
+
+  .screen{
+    display:none;
+    flex-direction:column;
+    flex:1;
+    padding:26px 20px 44px;
+    animation: rise 0.55s cubic-bezier(.2,.8,.25,1) both;
+    background-color:#0d1118;
+  }
+  .screen.active{display:flex;}
+  @keyframes rise{
+    from{opacity:0; transform:translateY(16px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+
+  /* ---------- shared ---------- */
+  .beacon{
+    width:8px; height:8px; border-radius:50%;
+    background:var(--red);
+    box-shadow: 0 0 0 0 rgba(239,68,51,0.6);
+    animation: pulse 1.8s infinite;
+    flex-shrink:0;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(239,68,51,0.55);}
+    70%{box-shadow:0 0 0 8px rgba(239,68,51,0);}
+    100%{box-shadow:0 0 0 0 rgba(239,68,51,0);}
+  }
+  .eyebrow{
+    font-family:"Share Tech Mono", monospace;
+    letter-spacing:0.18em;
+    font-size:0.72rem;
+    text-transform:uppercase;
+    color:var(--red);
+    font-weight:700;
+    display:flex;
+    align-items:center;
+    gap:9px;
+  }
+  h1,h2,h3{margin:0; font-weight:700;}
+  p{margin:0;}
+
+  /* panel = refined instrument-panel card with milled-edge depth */
+  .panel{
+    position:relative;
+    background:linear-gradient(165deg, var(--panel-2), var(--panel) 60%, #141a24);
+    border:1px solid var(--line);
+    border-radius:14px;
+    box-shadow:
+      0 1px 0 rgba(255,255,255,0.05) inset,
+      0 -1px 0 rgba(0,0,0,0.5) inset,
+      0 10px 24px rgba(0,0,0,0.35);
+  }
+
+  /* ---------- INTRO ---------- */
+  #screen-intro .lockup{margin-top:16px;}
+  #screen-intro h1{
+    font-family:"Big Shoulders Display", sans-serif;
+    font-weight:800;
+    font-size:2.5rem;
+    line-height:1.15;
+    letter-spacing:0.005em;
+    margin-top:12px;
+    text-transform:uppercase;
+  }
+  #screen-intro h1 span{
+    color:var(--red);
+    text-shadow: 0 0 26px var(--red-glow);
+  }
+  .sub{
+    margin-top:16px;
+    color:var(--ink-dim);
+    font-size:0.95rem;
+    line-height:1.9;
+  }
+
+  .gauge-teaser{
+    margin-top:24px;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:15px 17px;
+  }
+  .gauge-teaser .dot-row{display:flex; gap:6px;}
+  .gauge-teaser .dot{width:16px;height:6px;border-radius:2px;}
+  .gauge-teaser small{color:var(--ink-faint); font-size:0.76rem; letter-spacing:0.03em; font-family:"Share Tech Mono",monospace;}
+
+  .rules{
+    margin-top:28px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  .rules-head{
+    display:flex; align-items:center; gap:12px;
+    background:linear-gradient(165deg, #241417, #1a1216);
+    border:1px solid rgba(239,68,51,0.35);
+    border-left:3px solid var(--red);
+    border-radius:10px;
+    padding:14px 16px;
+    margin-bottom:2px;
+    font-size:0.86rem;
+    font-weight:700;
+    color:#f3d9d3;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+  }
+  .rules-head svg{flex-shrink:0;}
+  .rule-card{
+    padding:16px 16px 16px 14px;
+    display:flex;
+    gap:14px;
+  }
+  .rule-num{
+    font-size:1.9rem;
+    color:var(--red);
+    line-height:1;
+    flex-shrink:0;
+    min-width:34px;
+  }
+  .rule-card h3{font-size:0.95rem; margin-bottom:6px; color:var(--ink);}
+  .rule-card p{font-size:0.86rem; color:var(--ink-dim);}
+
+  .btn{
+    appearance:none; border:none;
+    font-family:"Noto Sans JP", sans-serif;
+    font-weight:700;
+    font-size:1rem;
+    border-radius:10px;
+    padding:18px 20px;
+    cursor:pointer;
+    width:100%;
+    text-align:center;
+    transition: transform 0.15s ease, filter 0.15s ease;
+    letter-spacing:0.02em;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .btn:active{transform:scale(0.97);}
+  .btn-primary{
+    margin-top:30px;
+    background: linear-gradient(180deg, #ff6650, var(--red) 55%, #c8331f);
+    color:#fff;
+    box-shadow: 0 16px 34px rgba(239,68,51,0.35), inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -2px 0 rgba(0,0,0,0.25);
+    border:1px solid rgba(0,0,0,0.2);
+  }
+  .btn-ghost{
+    background:linear-gradient(165deg, var(--panel-2), var(--panel));
+    border:1px solid var(--line-strong);
+    color:var(--ink-dim);
+    box-shadow: 0 8px 18px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+
+  /* ---------- QUIZ ---------- */
+  #screen-quiz{padding-top:22px;}
+  .quiz-top{display:flex; align-items:center; justify-content:space-between; gap:16px;}
+  .qcount{font-family:"Share Tech Mono", monospace; font-size:0.85rem; color:var(--ink-faint); letter-spacing:0.06em;}
+  .qcount b{color:var(--ink); font-size:1.15rem; font-weight:400;}
+  .back-btn{
+    background:none; border:none; color:var(--ink-faint);
+    font-family:"Share Tech Mono", monospace;
+    font-size:0.78rem; padding:8px; cursor:pointer;
+    display:flex; align-items:center; gap:4px;
+  }
+  .back-btn[disabled]{opacity:0; pointer-events:none;}
+
+  .progress-track{
+    margin-top:14px;
+    height:6px;
+    border-radius:3px;
+    background:var(--panel-2);
+    overflow:hidden;
+    border:1px solid var(--line);
+  }
+  .progress-fill{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg, var(--red), var(--amber));
+    box-shadow: 0 0 10px var(--red-glow);
+    transition: width 0.4s ease;
+  }
+
+  .qwrap{
+    margin-top:32px;
+    flex:1;
+    display:flex;
+    flex-direction:column;
+  }
+  .qtag{
+    font-family:"Share Tech Mono", monospace;
+    font-size:0.7rem;
+    color:var(--ink-faint);
+    letter-spacing:0.14em;
+    margin-bottom:10px;
+  }
+  .qtext{
+    font-size:1.32rem;
+    font-weight:700;
+    line-height:1.68;
+    min-height:5.2em;
+    color:#ffffff;
+  }
+
+  .options{
+    margin-top:28px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .opt{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    background:linear-gradient(165deg, var(--panel-2), var(--panel));
+    border:1px solid var(--line);
+    border-left:3px solid transparent;
+    border-radius:10px;
+    padding:15px 16px;
+    cursor:pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+  .opt:active{transform:scale(0.985);}
+  .opt .num{
+    font-family:"Share Tech Mono", monospace;
+    font-size:1.05rem;
+    font-weight:700;
+    width:30px; height:30px;
+    border-radius:3px;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--panel-2);
+    color:var(--ink-faint);
+    flex-shrink:0;
+    border:1px solid var(--line);
+  }
+  .opt .label{font-size:0.92rem; color:var(--ink-dim);}
+  .opt[data-v="5"] .num{color:#ff9086;}
+  .opt[data-v="4"] .num{color:#ffbf8f;}
+  .opt[data-v="3"] .num{color:#f0d98a;}
+  .opt[data-v="2"] .num{color:#a4e3bf;}
+  .opt[data-v="1"] .num{color:#c2cbe0;}
+
+  .opt.selected{
+    border-color:var(--line-strong);
+    border-left-color:var(--red);
+    background:linear-gradient(165deg, #262c38, #1c222d);
+    box-shadow: 0 6px 18px rgba(239,68,51,0.18);
+  }
+  .opt.selected .label{color:var(--ink); font-weight:700;}
+  .opt.selected .num{background:var(--red); color:#fff; border-color:var(--red);}
+
+  .quiz-foot{margin-top:24px; font-size:0.74rem; color:var(--ink-faint); text-align:center; font-family:"Share Tech Mono",monospace;}
+
+  /* ---------- RESULT ---------- */
+  #screen-result{padding-top:24px; align-items:center; text-align:center;}
+  .rank-eyebrow{font-family:"Share Tech Mono",monospace; letter-spacing:0.18em; font-size:0.72rem; color:var(--ink-faint); text-transform:uppercase;}
+
+  .gauge-wrap{
+    position:relative;
+    width:100%;
+    max-width:320px;
+    margin:22px auto 0;
+    padding:22px 16px 10px;
+    background:
+      radial-gradient(120% 160% at 50% 0%, rgba(255,255,255,0.06), transparent 55%),
+      linear-gradient(165deg, var(--panel-2), var(--panel) 60%, #141a24);
+    border:1px solid var(--line-strong);
+    border-radius:20px;
+    box-shadow:
+      0 1px 0 rgba(255,255,255,0.08) inset,
+      0 -2px 0 rgba(0,0,0,0.5) inset,
+      0 14px 32px rgba(0,0,0,0.45);
+  }
+  .gauge-wrap::before, .gauge-wrap::after,
+  .gauge-wrap .screw{
+    content:"";
+    position:absolute;
+    width:6px; height:6px;
+    border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #7c8494, #232a35 70%);
+    box-shadow: 0 1px 1px rgba(0,0,0,0.6);
+  }
+  .gauge-wrap::before{ top:10px; left:10px; }
+  .gauge-wrap::after{ top:10px; right:10px; }
+  .gauge-label{
+    font-family:"Share Tech Mono", monospace;
+    font-size:0.64rem;
+    letter-spacing:0.22em;
+    color:var(--ink-faint);
+    text-transform:uppercase;
+    text-align:center;
+    margin-bottom:4px;
+  }
+  .gauge-wrap svg{width:100%; height:auto; display:block;}
+  #needle{transform-origin:100px 100px; transition: transform 1.2s cubic-bezier(.2,.9,.25,1);}
+  .gauge-score{
+    position:absolute;
+    left:0; right:0;
+    bottom:2px;
+    text-align:center;
+  }
+  .gauge-score .num{
+    font-family:"Share Tech Mono", monospace;
+    font-size:2.6rem;
+    font-weight:700;
+    line-height:1;
+  }
+  .gauge-score .max{font-size:0.9rem; color:var(--ink-faint); font-family:"Share Tech Mono",monospace;}
+
+  .rank-badge{
+    margin-top:14px;
+    display:inline-flex;
+    align-items:stretch;
+    border-radius:8px;
+    overflow:hidden;
+    border:1px solid var(--line-strong);
+    box-shadow: 0 10px 26px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08);
+  }
+  .rank-badge .letter{
+    font-size:2rem;
+    display:flex; align-items:center; justify-content:center;
+    padding:10px 18px;
+    background:rgba(0,0,0,0.25);
+    color:#0a0d12;
+  }
+  .rank-badge .plate{
+    display:flex; flex-direction:column;
+    justify-content:center;
+    align-items:flex-start;
+    padding:8px 18px 8px 16px;
+    background:linear-gradient(165deg, var(--panel-2), var(--panel));
+    text-align:left;
+  }
+  .rank-badge .plate small{
+    font-family:"Share Tech Mono", monospace;
+    font-size:0.62rem;
+    letter-spacing:0.16em;
+    color:var(--ink-faint);
+    text-transform:uppercase;
+  }
+  .rank-badge #rank-name{
+    font-family:"Oswald", sans-serif;
+    font-weight:600;
+    font-size:0.92rem;
+    letter-spacing:0.01em;
+    color:var(--ink);
+  }
+
+  .catch{
+    margin-top:18px;
+    font-size:1.04rem;
+    font-weight:700;
+    line-height:1.65;
+    padding:0 4px;
+    color:#ffffff;
+  }
+
+  .result-cards{
+    margin-top:28px;
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    text-align:left;
+  }
+  .rcard{
+    padding:19px 18px 21px;
+    border-top-width:3px;
+    border-top-style:solid;
+  }
+  .rcard.analysis{border-top-color:#8fb0e0;}
+  .rcard.risk{border-top-color:var(--amber);}
+  .rcard.action{border-top-color:var(--red);}
+  .rcard-head{
+    display:flex; align-items:center; gap:8px;
+    margin-bottom:11px;
+  }
+  .rcard-head .tag{
+    font-family:"Share Tech Mono",monospace;
+    font-size:0.72rem;
+    letter-spacing:0.1em;
+    color:var(--ink-faint);
+    text-transform:uppercase;
+  }
+  .rcard-head .dot{width:6px; height:6px; border-radius:50%;}
+  .rcard p, .rcard li{font-size:0.9rem; color:var(--ink-dim); line-height:1.9;}
+  .rcard ul{margin:6px 0 0; padding-left:0; list-style:none;}
+  .rcard li{margin-top:10px; padding-left:0;}
+  .rcard li b{color:var(--ink); font-weight:700;}
+
+  .rcard.analysis .dot{background:#8fb0e0;}
+  .rcard.risk .dot{background:var(--amber);}
+  .rcard.action .dot{background:var(--red);}
+
+  .result-actions{margin-top:28px; width:100%; display:flex; flex-direction:column; gap:10px;}
+
+  .foot-note{margin-top:24px; font-size:0.73rem; color:var(--ink-faint); line-height:1.8;}
+
+  @media (max-width:360px){
+    #screen-intro h1{font-size:2.1rem;}
+    .qtext{font-size:1.18rem;}
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="hazard-strip"></div>
+
+  <!-- ============ INTRO ============ -->
+  <section id="screen-intro" class="screen active">
+    <div class="lockup">
+      <div class="eyebrow"><span class="beacon"></span>FCO // FIRE COMMAND OPTIMIZATION</div>
+      <h1>自隊の<span>「言いやすさ」</span>が<br>現場の受傷を止める。</h1>
+    </div>
+
+    <p class="sub">
+      これは個人を評価するテストではありません。「現場で意図せぬ事故が起きかけたとき、それを組織として止められる土壌があるか」を可視化する、1分間の自隊診断です。
+    </p>
+
+    <div class="gauge-teaser panel">
+      <div class="dot-row">
+        <span class="dot" style="background:var(--red)"></span>
+        <span class="dot" style="background:var(--amber)"></span>
+        <span class="dot" style="background:var(--gold)"></span>
+        <span class="dot" style="background:var(--green)"></span>
+      </div>
+      <small>ALL 10 Q / APPROX 1 MIN / RANK S–C</small>
+    </div>
+
+    <div class="rules">
+      <div class="rules-head">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3.5 L21.5 20.5 H2.5 Z" stroke="#ef4433" stroke-width="1.8" stroke-linejoin="round"/><line x1="12" y1="9.5" x2="12" y2="14.5" stroke="#ef4433" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.1" fill="#ef4433"/></svg>
+        正確な診断のための3つの約束
+      </div>
+
+      <div class="rule-card panel">
+        <div class="rule-num display">01</div>
+        <div>
+          <h3>「一番言いにくい相手」を基準にする</h3>
+          <p>「〇〇さんなら言えるが△△さんの前では言えない」場合、評価は【言えない方の基準】で。事故は最もコミュニケーションが滞る関係性で起きます。</p>
+        </div>
+      </div>
+
+      <div class="rule-card panel">
+        <div class="rule-num display">02</div>
+        <div>
+          <h3>「誰か一人でも」できていなければ低い点数</h3>
+          <p>大部分はできていても一部の幹部・先輩・後輩だけできていないなら、「全員が対等に話せる土壌」とは言えません。全員基準で答えてください。</p>
+        </div>
+      </div>
+
+      <div class="rule-card panel">
+        <div class="rule-num display">03</div>
+        <div>
+          <h3>理想ではなく「先週の当番・現場のリアル」で</h3>
+          <p>「こうあるべき」ではなく、直近の当番・訓練・現場で実際に起きたことをベースに、直感で答えてください。</p>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="btn-start">診断をはじめる<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section id="screen-quiz" class="screen">
+    <div class="quiz-top">
+      <button class="back-btn" id="btn-back">◀ BACK</button>
+      <div class="qcount">Q<b id="qnum">1</b> / 10</div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+
+    <div class="qwrap">
+      <div class="qtag">// QUESTION</div>
+      <div class="qtext" id="qtext">質問文</div>
+      <div class="options" id="options"></div>
+    </div>
+
+    <div class="quiz-foot">TAP TO SELECT — 自動的に次の設問へ進みます</div>
+  </section>
+
+  <!-- ============ RESULT ============ -->
+  <section id="screen-result" class="screen">
+    <div class="rank-eyebrow">// RISK ASSESSMENT RESULT</div>
+
+    <div class="gauge-wrap">
+      <div class="gauge-label">RISK METER</div>
+      <svg viewBox="0 0 200 115">
+        <defs>
+          <radialGradient id="pivot" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#e9edf4"/>
+            <stop offset="100%" stop-color="#8891a0"/>
+          </radialGradient>
+        </defs>
+        <path d="M 20 100 A 80 80 0 0 1 75.28 23.92" fill="none" stroke="#ef4433" stroke-width="13" stroke-linecap="round"/>
+        <path d="M 75.28 23.92 A 80 80 0 0 1 124.72 23.92" fill="none" stroke="#f39a3a" stroke-width="13" stroke-linecap="round"/>
+        <path d="M 124.72 23.92 A 80 80 0 0 1 164.72 52.98" fill="none" stroke="#e2bd46" stroke-width="13" stroke-linecap="round"/>
+        <path d="M 164.72 52.98 A 80 80 0 0 1 180 100" fill="none" stroke="#57c088" stroke-width="13" stroke-linecap="round"/>
+        <g stroke="#0d1118" stroke-width="1.6" opacity="0.6">
+          <line x1="20" y1="100" x2="26.5" y2="100"/>
+          <line x1="30.4" y1="49.2" x2="35.9" y2="53.1"/>
+          <line x1="65.4" y1="21.5" x2="68.3" y2="27.4"/>
+          <line x1="100" y1="12" x2="100" y2="18.5"/>
+          <line x1="134.6" y1="21.5" x2="131.7" y2="27.4"/>
+          <line x1="169.6" y1="49.2" x2="164.1" y2="53.1"/>
+          <line x1="180" y1="100" x2="173.5" y2="100"/>
+        </g>
+        <text x="47" y="66" fill="#f3f1ea" font-family="Share Tech Mono" font-size="10" opacity="0.55" text-anchor="middle">C</text>
+        <text x="100" y="34" fill="#f3f1ea" font-family="Share Tech Mono" font-size="10" opacity="0.55" text-anchor="middle">B</text>
+        <text x="138" y="51" fill="#f3f1ea" font-family="Share Tech Mono" font-size="10" opacity="0.55" text-anchor="middle">A</text>
+        <text x="163" y="82" fill="#f3f1ea" font-family="Share Tech Mono" font-size="10" opacity="0.55" text-anchor="middle">S</text>
+        <g id="needle">
+          <line x1="100" y1="100" x2="100" y2="28" stroke="#f3f1ea" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="100" y1="100" x2="100" y2="112" stroke="#f3f1ea" stroke-width="4" stroke-linecap="round" opacity="0.85"/>
+        </g>
+        <circle cx="100" cy="100" r="6" fill="url(#pivot)" stroke="#0d1118" stroke-width="1"/>
+      </svg>
+      <div class="gauge-score">
+        <div class="num" id="score-num">0</div>
+        <div class="max">/ 50</div>
+      </div>
+    </div>
+
+    <div class="rank-badge" id="rank-badge">
+      <span class="letter display" id="rank-letter">C</span>
+      <span class="plate"><small>CLASSIFICATION</small><span id="rank-name">ランク</span></span>
+    </div>
+
+    <p class="catch" id="rank-catch"></p>
+
+    <div class="result-cards">
+      <div class="rcard analysis panel">
+        <div class="rcard-head"><span class="dot"></span><span class="tag">01 // 現状の分析</span></div>
+        <p id="rank-analysis"></p>
+      </div>
+      <div class="rcard risk panel">
+        <div class="rcard-head"><span class="dot"></span><span class="tag">02 // 潜むリスク</span></div>
+        <p id="rank-risk"></p>
+      </div>
+      <div class="rcard action panel">
+        <div class="rcard-head"><span class="dot"></span><span class="tag">03 // 明日からのFCOアクション</span></div>
+        <div id="rank-action"></div>
+      </div>
+    </div>
+
+    <div class="result-actions">
+      <button class="btn btn-ghost" id="btn-reset">もう一度診断する</button>
+    </div>
+
+    <p class="foot-note">この診断は個人の評価ではなく、所属の「事前の土壌」を確認するためのものです。結果は隊内のデブリーフィングの材料としてご活用ください。</p>
+  </section>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var QUESTIONS = [
+    "階級や年齢に関係なく、訓練や現場で「危険・違和感」を覚えたらその場で声を上げられる空気がある",
+    "疑問や提案を伝える際、「なんとなく」ではなく「なぜそう思うか（理由・根拠）」を言葉にして伝えられている",
+    "若手や後輩が、先輩や幹部の指示に対して「意図が分からない時の聞き返し」ができる関係性がある",
+    "下からの意見や指摘に対して、上長や先輩は途中で遮らず、最後まで話を聞く姿勢がある",
+    "ミスやヒヤリハットが起きた際、「誰の責任か（犯人探し）」ではなく「なぜ起きたか（構造の改善）」を話し合えている",
+    "外部講習等で学んだ若手・後輩の知識や技術を年下であっても素直に認め、プライドを捨てて教えを請える空気がある",
+    "訓練や事案活動のあと、形式的ではない「本音の振り返り（デブリーフィング）」が行われている",
+    "昔からの慣習であっても、より安全で合理的な方法があれば柔軟にアップデートされる文化がある",
+    "資器材の取扱や戦術理論について、隊内で日常的にディスカッションや知識の共有が行われている",
+    "自分の隊は、「危険なタブー（無謀な侵入・安全管理の無視）」を冒しそうになった時、誰からでもブレーキをかけられる状態になっている"
+  ];
+
+  var OPTIONS = [
+    {v:5, label:"非常に当てはまる（日常化している）"},
+    {v:4, label:"やや当てはまる"},
+    {v:3, label:"どちらとも言えない"},
+    {v:2, label:"あまり当てはまらない"},
+    {v:1, label:"全く当てはまらない（真逆の状態）"}
+  ];
+
+  var RANKS = [
+    {
+      id:"S", min:41, max:50, color:"#57c088", name:"高心理的安全性・自己修正型チーム",
+      catch:"現場の見落としを組織全体でカバーできる、極めて受傷リスクの低い土壌",
+      analysis:"階級や年齢の壁を超えて違和感を共有し、若手の優れた知見も柔軟に吸収できる素晴らしい組織土壌です。小隊長の判断だけに依存せず、全員が「第二の安全管理者」として機能しています。",
+      risk:"状態が良好なため、「自分たちは大丈夫」という無意識の油断が生まれる可能性があります。また、人事異動などでメンバーが入れ替わった際に、この文化を継承できるかが課題となります。",
+      action:["現在の「良い空気感」を感覚で終わらせず、「なぜうちの隊は発言しやすいのか」を言語化して後輩や他隊に伝えてみてください。あなたの隊の振る舞い自体が、所属全体のモデルケース（お手本）になります。"]
+    },
+    {
+      id:"A", min:31, max:40, color:"#e2bd46", name:"標準・要部分メンテナンス",
+      catch:"基本は機能しているが、相手や状況によってアサーションが滞る潜在リスク領域",
+      analysis:"多くの場面で円滑なコミュニケーションが取れていますが、「特定の相手（厳格な上司など）」や「緊迫した現場」において、少なからず「言いにくさ」や「遠慮」が発生しています。",
+      risk:"通常時は問題ありませんが、想定外の事態や多忙を極める現場など、ストレスが高まった局面で「違和感の飲み込み」が発生し、それが一発の重大事故に繋がる危険性を秘めています。",
+      action:["活動後のデブリーフィング（振り返り）で、指揮官・先輩側から「今日の活動で、俺が見落としてそうだった場面や、一瞬焦ったところどこかあった？」と、自分から隙（弱み）を見せて問いかけてみてください。下からの発言ハードルが一気に下がります。"]
+    },
+    {
+      id:"B", min:21, max:30, color:"#f39a3a", name:"注意・事故予備軍（黄信号）",
+      catch:"「言っても無駄」という諦めが潜み、指揮官一人の判断に頼り切っている危険領域",
+      analysis:"威圧感や過去の経緯から、「意見を言っても遮られる」「どうせ指示通り動くしかない」というサイレンス（沈黙）の空気が隊内に存在します。若手の学びや外部講習の知見も、隊全体に還元されず個人のものに留まっています。",
+      risk:"小隊長一人の認知の限界（見落とし・勘違い）が、そのまま隊全体の危険に直結します。「おかしいな」と誰かが気づいていながら、誰もブレーキをかけられないままタブー（危険行為）に突入するリスクが非常に高い状態です。",
+      action:[
+        "【話し手（隊員）】は「ちょっと待ってください」ではなく「〜の理由で危険を感じます」と主語＋理由で発言する練習をしてみましょう。",
+        "【聞き手（上司）】は下から意見が出た際、正誤に関わらずまず「教えてくれてありがとう」と肯定から入ることを徹底してください。"
+      ]
+    },
+    {
+      id:"C", min:0, max:20, color:"#ef4433", name:"要改善・サイレンス領域（赤信号）",
+      catch:"違和感があっても口に出せず、過去の重大受傷事故と全く同じ「土壌」になっている高リスク状態",
+      analysis:"階級によるトップダウンが絶対化しており、下からの意見発言や異論は「反抗・生意気」と捉えられかねない空気があります。現場での疑問や違和感を口にすることがタブー化しています。",
+      risk:"過去に全国で起きた殉職・重大受傷事故の報告書に書かれている「組織風土」と全く同じ状態です。誰かが危険に気づいていても声を出せず、最悪の事態が発生するまで誰も止められません。",
+      action:["まずは現場や訓練の前に、「安全管理上のタブー（絶対にやってはいけないこと）」だけを1つ全員で再確認し、それが発生した時だけは階級に関係なく『ストップ』をかけて良いという最低限のアサーションルール（約束）を隊内で作ってください。"]
+    }
+  ];
+
+  var state = { index:0, answers:new Array(QUESTIONS.length).fill(null), advanceTimer:null };
+
+  var screens = {
+    intro: document.getElementById("screen-intro"),
+    quiz: document.getElementById("screen-quiz"),
+    result: document.getElementById("screen-result")
+  };
+
+  function showScreen(name){
+    Object.keys(screens).forEach(function(k){
+      screens[k].classList.toggle("active", k === name);
+    });
+  }
+
+  function renderQuestion(){
+    var i = state.index;
+    document.getElementById("qnum").textContent = i + 1;
+    document.getElementById("progress-fill").style.width = ((i) / QUESTIONS.length * 100) + "%";
+    document.getElementById("qtext").textContent = QUESTIONS[i];
+    document.getElementById("btn-back").disabled = (i === 0);
+
+    var wrap = document.getElementById("options");
+    wrap.innerHTML = "";
+    OPTIONS.forEach(function(opt){
+      var el = document.createElement("div");
+      el.className = "opt";
+      el.setAttribute("data-v", opt.v);
+      if(state.answers[i] === opt.v) el.classList.add("selected");
+      el.innerHTML = '<span class="num">' + opt.v + '</span><span class="label">' + opt.label + '</span>';
+      el.addEventListener("click", function(){ selectAnswer(opt.v); });
+      wrap.appendChild(el);
+    });
+  }
+
+  function selectAnswer(v){
+    state.answers[state.index] = v;
+    renderQuestion();
+    clearTimeout(state.advanceTimer);
+    state.advanceTimer = setTimeout(function(){
+      if(state.index < QUESTIONS.length - 1){
+        state.index++;
+        renderQuestion();
+      } else {
+        finish();
+      }
+    }, 380);
+  }
+
+  document.getElementById("btn-back").addEventListener("click", function(){
+    if(state.index > 0){
+      clearTimeout(state.advanceTimer);
+      state.index--;
+      renderQuestion();
+    }
+  });
+
+  document.getElementById("btn-start").addEventListener("click", function(){
+    state.index = 0;
+    state.answers = new Array(QUESTIONS.length).fill(null);
+    showScreen("quiz");
+    renderQuestion();
+  });
+
+  function getRank(score){
+    for(var i=0;i<RANKS.length;i++){
+      if(score >= RANKS[i].min && score <= RANKS[i].max) return RANKS[i];
+    }
+    return RANKS[RANKS.length-1];
+  }
+
+  function finish(){
+    var score = state.answers.reduce(function(a,b){ return a + (b||0); }, 0);
+    var rank = getRank(score);
+
+    document.getElementById("progress-fill").style.width = "100%";
+    showScreen("result");
+
+    document.getElementById("score-num").textContent = score;
+    document.getElementById("score-num").style.color = rank.color;
+
+    var badge = document.getElementById("rank-badge");
+    badge.style.borderColor = rank.color;
+    var letterEl = document.getElementById("rank-letter");
+    letterEl.textContent = rank.id;
+    letterEl.style.background = rank.color;
+    document.getElementById("rank-name").textContent = rank.name;
+
+    document.getElementById("rank-catch").textContent = rank.catch;
+    document.getElementById("rank-analysis").textContent = rank.analysis;
+    document.getElementById("rank-risk").textContent = rank.risk;
+
+    var actionWrap = document.getElementById("rank-action");
+    if(rank.action.length > 1){
+      var ul = document.createElement("ul");
+      rank.action.forEach(function(line){
+        var li = document.createElement("li");
+        var splitIdx = line.indexOf("】");
+        if(splitIdx > -1){
+          li.innerHTML = "<b>" + line.slice(0, splitIdx+1) + "</b>" + line.slice(splitIdx+1);
+        } else {
+          li.textContent = line;
+        }
+        ul.appendChild(li);
+      });
+      actionWrap.innerHTML = "";
+      actionWrap.appendChild(ul);
+    } else {
+      var p = document.createElement("p");
+      p.textContent = rank.action[0];
+      actionWrap.innerHTML = "";
+      actionWrap.appendChild(p);
+    }
+
+    var deg = score * 3.6 - 90;
+    var needle = document.getElementById("needle");
+    needle.style.transform = "rotate(-90deg)";
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        needle.style.transform = "rotate(" + deg + "deg)";
+      });
+    });
+  }
+
+  document.getElementById("btn-reset").addEventListener("click", function(){
+    state.index = 0;
+    state.answers = new Array(QUESTIONS.length).fill(null);
+    document.getElementById("needle").style.transform = "rotate(-90deg)";
+    showScreen("intro");
+  });
+
+})();
+</script>
+</body>
+</html>
